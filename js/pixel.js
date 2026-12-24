@@ -389,7 +389,8 @@
       basta: { a: '#4285f4', b: '#34a853', c: '#fbbc05', d: '#ea4335', ring: '#9ad0ff' },
       carter: { a: '#2f8f4e', b: '#7cc66b', c: '#3a7bd5', ring: null },
       peer: { a: '#0f3b4f', b: '#1fb5a8', c: '#7af7e0', ring: '#5fd3ff' },
-      justice: { a: '#1a1d4a', b: '#3b5bdb', c: '#7af0ff', ring: '#c49aff' }
+      justice: { a: '#1a1d4a', b: '#3b5bdb', c: '#7af0ff', ring: '#c49aff' },
+      skript: { a: '#0b2a4a', b: '#2f6fb0', c: '#9fd3ff', ring: '#ff9a3c' }
     }[theme];
     const c = makeCanvas(size, size), x = c.getContext('2d'), img = x.createImageData(size, size), d = img.data;
     const r = size * (P.ring ? 0.32 : 0.4), cx = size / 2, cy = size / 2, seed = theme.length * 101 + theme.charCodeAt(0);
@@ -422,5 +423,148 @@
     return c;
   }
 
-  window.PX = { mulberry32, hash3, noise3, fbm3, hexToRgb, clamp, lerp, mix, rgb, kelvinRGB, bayer, makeCanvas, spriteFrom, Space, drawStarPortrait, makePlanetSprite };
+
+  // ---------- Achievements: telescope + achievement stars ----------
+  // Pixel telescope tube (horizontal, objective end on the right). CSS rotates it.
+  function makeTelescopeTube() {
+    const w = 60, h = 18, c = makeCanvas(w, h), x = c.getContext('2d');
+    const body = hexToRgb('#3a4260'), hi = hexToRgb('#8c97bd'), lo = hexToRgb('#161a28'), trim = hexToRgb('#ff9a3c');
+    for (let i = 0; i < w; i++) {
+      const r = i < 6 ? 3 : i < 46 ? 4 + Math.floor((i - 6) / 20) : 7; // eyepiece, tapering tube, dew shield
+      for (let j = 0; j < h; j++) {
+        const dy = j - h / 2 + 0.5;
+        if (Math.abs(dy) > r) continue;
+        let col = dy < -r + 1.5 ? hi : dy > r - 1.5 ? lo : body;
+        if (i === 18 || i === 19 || i === 45) col = trim;
+        if (i >= 46 && i <= 47) col = hi;
+        x.fillStyle = rgb(col); x.fillRect(i, j, 1, 1);
+      }
+    }
+    // finder scope
+    x.fillStyle = '#5a6488'; x.fillRect(22, 1, 14, 2); x.fillStyle = '#c9d3f5'; x.fillRect(22, 1, 14, 1);
+    x.fillStyle = '#2b3142'; x.fillRect(26, 3, 2, 1); x.fillRect(32, 3, 2, 1);
+    // lens glint
+    x.fillStyle = '#9ff0ff'; x.fillRect(w - 2, 6, 1, 6); x.fillStyle = '#e0fbff'; x.fillRect(w - 1, 7, 1, 2);
+    return c;
+  }
+  // Ship-mounted turret base for the telescope.
+  function makeTelescopeBase() {
+    const w = 44, h = 26, c = makeCanvas(w, h), x = c.getContext('2d');
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const cx = w / 2, top = 4;
+      // dome
+      const dx = (i + 0.5 - cx) / 12, dy = (j + 0.5 - (top + 12)) / 12;
+      const inDome = dx * dx + dy * dy <= 1 && j < top + 12;
+      const plate = j >= top + 12 && Math.abs(i + 0.5 - cx) <= 10 + (j - top - 12) * 0.9;
+      if (!inDome && !plate) continue;
+      let col = '#2b3142';
+      if (inDome) col = dx < -0.3 && dy < -0.2 ? '#6b7794' : dx > 0.5 ? '#1a1e2b' : '#3e4865';
+      if (plate) col = j === top + 12 ? '#6b7794' : (i + j) % 7 === 0 ? '#1a1e2b' : '#2b3142';
+      x.fillStyle = col; x.fillRect(i, j, 1, 1);
+    }
+    x.fillStyle = '#7dffb0'; x.fillRect(w / 2 - 6, 19, 2, 2); x.fillStyle = '#ff9a3c'; x.fillRect(w / 2 + 4, 19, 2, 2);
+    return c;
+  }
+
+  // Achievement star sprite. Styles have distinct silhouettes so identity is not colour-only:
+  //  gold = 8-point burst, cyan = 4-point cross, violet = cross inside a ring.
+  const ACH_STAR_PAL = {
+    gold: ['#fff8dc', '#ffd23f', '#ff9a3c', '#7a3d0a'],
+    cyan: ['#f0fdff', '#7af0ff', '#2e8fb0', '#0c3346'],
+    violet: ['#fbf3ff', '#c49aff', '#7a4ad8', '#2a1260']
+  };
+  function makeAchievementStar(style, size) {
+    const pal = (ACH_STAR_PAL[style] || ACH_STAR_PAL.cyan).map(hexToRgb), c = makeCanvas(size, size), x = c.getContext('2d');
+    const img = x.createImageData(size, size), d = img.data, m = size / 2;
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+      const dx = i + 0.5 - m, dy = j + 0.5 - m, r = Math.hypot(dx, dy), ax = Math.abs(dx), ay = Math.abs(dy);
+      let v = Math.max(0, 1 - r / (size * 0.13));                                    // core
+      v = Math.max(v, 0.55 * Math.max(0, 1 - r / (size * 0.24)));                    // halo
+      const spikeLen = size * 0.47;
+      if ((ax < 1 && ay < spikeLen) || (ay < 1 && ax < spikeLen)) v = Math.max(v, 1 - r / spikeLen); // cross spikes
+      if (style === 'gold' && Math.abs(ax - ay) < 1 && r < size * 0.32) v = Math.max(v, 0.85 - r / (size * 0.32)); // diagonal spikes
+      if (style === 'violet' && Math.abs(r - size * 0.3) < 0.8) v = Math.max(v, 0.5 + bayer(i, j) * 0.2);           // ring
+      if (v <= 0.06) continue;
+      const lv = v + bayer(i, j) * 0.12, k = lv > 0.8 ? 0 : lv > 0.5 ? 1 : lv > 0.25 ? 2 : 3, o = (j * size + i) * 4;
+      d[o] = pal[k][0]; d[o + 1] = pal[k][1]; d[o + 2] = pal[k][2]; d[o + 3] = k === 3 ? 170 : 255;
+    }
+    x.putImageData(img, 0, 0);
+    return c;
+  }
+
+  // Magnified starfield seen through the telescope lens, with vignette and reticle.
+  class ScopeView {
+    constructor(canvas) {
+      this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.reduced = false;
+      this.zoom = 1; this.zoomT = 1; this.rot = 0;
+      this.resize();
+      window.addEventListener('resize', () => this.resize());
+    }
+    resize() {
+      const W = window.innerWidth, H = window.innerHeight;
+      this.PX = W < 700 ? 2 : 3;
+      this.w = Math.ceil(W / this.PX); this.h = Math.ceil(H / this.PX);
+      this.canvas.width = this.w; this.canvas.height = this.h;
+      this.ctx.imageSmoothingEnabled = false;
+      const rng = mulberry32(4242), n = Math.min(700, Math.round((this.w * this.h) / 90));
+      this.stars = [];
+      for (let i = 0; i < n; i++) this.stars.push({ x: rng() * 2 - 1, y: rng() * 2 - 1, m: rng(), c: STAR_COLORS[(rng() * STAR_COLORS.length) | 0], tw: rng() * 6.28, ts: 0.5 + rng() * 2 });
+      this.nebulae = [0, 1, 2].map((i) => ({ s: makeGalaxySprite(rng, i === 1 ? 'spiral' : 'nebula', GALAXY_HUES[[4, 6, 5][i]]), x: [-0.55, 0.6, 0.15][i], y: [-0.35, 0.4, 0.62][i] }));
+    }
+    lens() {
+      const w = this.w, h = this.h;
+      return { cx: w / 2, cy: h / 2, r: w >= h ? Math.min(w, h) * 0.48 : Math.min(h * 0.42, w * 0.86) };
+    }
+    focusPull() { this.zoom = this.reduced ? 1 : 2.6; this.zoomT = 1; }
+    frame(dt, t) {
+      const ctx = this.ctx, w = this.w, h = this.h, rm = this.reduced, L = this.lens();
+      this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 2.6);
+      if (!rm) this.rot += dt * 0.004;
+      const z = this.zoom, span = Math.max(w, h) * 0.62, ca = Math.cos(this.rot), sa = Math.sin(this.rot);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#02030a'; ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+      for (const nb of this.nebulae) {
+        const s = nb.s, k = Math.max(1, Math.round(z * 2));
+        const px = L.cx + (nb.x * ca - nb.y * sa) * span * z, py = L.cy + (nb.x * sa + nb.y * ca) * span * z;
+        ctx.globalAlpha = 0.55; ctx.drawImage(s, Math.round(px - (s.width * k) / 2), Math.round(py - (s.height * k) / 2), s.width * k, s.height * k);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      const blur = Math.max(0, z - 1.05); // out-of-focus while the lens settles
+      for (const s of this.stars) {
+        const x = L.cx + (s.x * ca - s.y * sa) * span * z, y = L.cy + (s.x * sa + s.y * ca) * span * z;
+        if (x < -4 || y < -4 || x > w + 4 || y > h + 4) continue;
+        const tw = rm ? 1 : 0.6 + 0.4 * Math.sin(t * 0.001 * s.ts + s.tw);
+        const big = s.m > 0.93, sz = Math.round((big ? 2 : 1) + blur * 2);
+        ctx.globalAlpha = (0.35 + 0.65 * s.m) * tw / (1 + blur * 1.5);
+        ctx.fillStyle = s.c;
+        ctx.fillRect((x - sz / 2) | 0, (y - sz / 2) | 0, sz, sz);
+        if (big && blur < 0.2) { ctx.fillRect((x - 2) | 0, y | 0, 5, 1); ctx.fillRect(x | 0, (y - 2) | 0, 1, 5); }
+      }
+      ctx.globalAlpha = 1;
+      // vignette outside the lens (stepped for a pixel look)
+      const rings = [[1.0, 1], [0.97, 0.55], [0.93, 0.3], [0.88, 0.14]];
+      for (const [f, a] of rings) {
+        ctx.fillStyle = `rgba(0,0,0,${a})`;
+        ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(L.cx, L.cy, L.r * f, 0, Math.PI * 2, true); ctx.fill('evenodd');
+      }
+      // lens rim
+      ctx.strokeStyle = '#2e6c86'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(111,227,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.r - 4, 0, Math.PI * 2); ctx.stroke();
+      // reticle: rim ticks + broken crosshair
+      ctx.fillStyle = 'rgba(111,227,255,.45)';
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2, len = i % 6 === 0 ? 7 : 3;
+        for (let k = 0; k < len; k++) { const rr = L.r - 6 - k; ctx.fillRect(Math.round(L.cx + Math.cos(a) * rr), Math.round(L.cy + Math.sin(a) * rr), 1, 1); }
+      }
+      ctx.fillStyle = 'rgba(111,227,255,.22)';
+      const g = L.r * 0.16;
+      ctx.fillRect(Math.round(L.cx - L.r + 12), Math.round(L.cy), Math.round(L.r - 12 - g), 1);
+      ctx.fillRect(Math.round(L.cx + g), Math.round(L.cy), Math.round(L.r - 12 - g), 1);
+      ctx.fillRect(Math.round(L.cx), Math.round(L.cy - L.r + 12), 1, Math.round(L.r - 12 - g));
+      ctx.fillRect(Math.round(L.cx), Math.round(L.cy + g), 1, Math.round(L.r - 12 - g));
+    }
+  }
+
+  window.PX = { mulberry32, hash3, noise3, fbm3, hexToRgb, clamp, lerp, mix, rgb, kelvinRGB, bayer, makeCanvas, spriteFrom, Space, drawStarPortrait, makePlanetSprite, makeTelescopeTube, makeTelescopeBase, makeAchievementStar, ScopeView };
 })();

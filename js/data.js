@@ -2,13 +2,26 @@
  * ============================================================
  *  PORTFOLIO CONTENT  (edit this file to update the site)
  * ============================================================
- *  Every planet's text lives here. Anything marked
- *  `placeholder: true` shows a "PLACEHOLDER" badge on its planet
- *  page. Replace the text, then set placeholder to false.
+ *  Every planet's and star's text lives here; nothing is hard-coded in the DOM.
  *
- *  theme: which planet landscape to draw. One of:
- *    "asoma" | "da" | "basta" | "carter" | "peer" | "justice"
- *  links: optional [{ label, href }] buttons under the dossier.
+ *  Experience / project fields:
+ *    id, theme, planet   planet landscape + map sprite. theme is one of:
+ *                        "asoma" | "da" | "basta" | "carter" | "peer" | "justice" | "skript"
+ *    role, org, blurb    heading lines on the planet page
+ *    location            experience only (projects do not show a location)
+ *    status              optional badge, e.g. "Work in Progress"
+ *    experience, myRole  overview paragraphs
+ *    accomplishments     2 to 3 bullets
+ *    accomplishmentsNote optional small note under the bullets heading
+ *    techTabs            exactly three { label, items[] } tabs
+ *    links               optional [{ label, href }] buttons
+ *  Dates are intentionally not shown anywhere.
+ *
+ *  Achievements (stars in the telescope view) use:
+ *    id, title, category, role, award, location, status ("complete" | "details-forthcoming"),
+ *    star ("gold" | "cyan" | "violet" sprite style), overview, myRole,
+ *    accomplishments[], techTabs[] (empty = shown as "Details forthcoming"), links[]
+ *  Add a new achievement by adding an object; the map and popup render it.
  * ============================================================
  */
 window.PORTFOLIO = {
@@ -17,40 +30,44 @@ window.PORTFOLIO = {
       id: "asoma",
       theme: "asoma",
       planet: "Calmara",
-      role: "Software Developer",
-      org: "asoma digital",
+      role: "Software Engineer",
+      org: "Asoma digital",
       blurb: "ADHD productivity startup app",
-      dates: "[Dates]",
-      location: "[Location]",
-      placeholder: true,
-      experience: "[Placeholder] What asoma digital is building and the problem the ADHD productivity app solves.",
-      myRole: "[Placeholder] Your role on the team, what you owned, and who you worked with.",
+      location: "Atlanta, GA",
+      experience: "Improved the reliability of a mobile productivity app by investigating notification delivery failures, improving debugging visibility, and fixing build issues that blocked device testing.",
+      myRole: "Investigated notification behavior and app state, added structured logging and unit tests, worked with Apple notification integrations in Xcode, and resolved platform-specific build and lifecycle issues.",
       accomplishments: [
-        "[Placeholder] Accomplishment or feature shipped #1",
-        "[Placeholder] Accomplishment or feature shipped #2",
-        "[Placeholder] Impact or metric"
+        "Traced a notification failure to a missing provider entitlement using controlled tests across three devices.",
+        "Added structured diagnostic logging across two notification code paths, backed by 34 passing unit tests.",
+        "Resolved three build-toolchain failures, including an OS lifecycle migration, restoring on-device feature verification."
       ],
-      tags: ["[Tech]", "[Tech]", "[Tech]"],
+      techTabs: [
+        { label: "Languages", items: ["TypeScript", "JavaScript", "SQL", "CSS"] },
+        { label: "Frameworks & SDKs", items: ["Apple platform SDKs", "Apple Notifications"] },
+        { label: "Tools & Practices", items: ["Xcode", "Mobile debugging", "Unit testing", "Structured logging", "Device testing"] }
+      ],
       links: []
     },
     {
       id: "dekalb-da",
       theme: "da",
       planet: "Lex Aurelia",
-      role: "Software Engineer",
-      org: "The DeKalb County District Attorney's Office",
+      role: "Software Engineer Intern",
+      org: "Office of the DeKalb County District Attorney",
       blurb: "Legal data engineering and analytics",
-      dates: "[Dates]",
-      location: "[Location]",
-      placeholder: true,
-      experience: "[Placeholder] Overview of the work at the District Attorney's Office.",
-      myRole: "[Placeholder] Your role, the data you worked with, and who you presented to.",
+      location: "Atlanta, GA",
+      experience: "Prepared legacy case, gun, and crime data for investigative analysis, turning inconsistent records into datasets for crime intelligence and policy visualizations.",
+      myRole: "Built reusable preprocessing workflows in Python, Pandas, and NumPy, supported secure cloud database access, and created visualizations for legal professionals.",
       accomplishments: [
-        "[Placeholder] Pipeline / system you built",
-        "[Placeholder] Analysis you ran and what it showed",
-        "[Placeholder] Outcome for the office"
+        "Built reusable Python pipelines to clean and structure legacy investigative data, sampling discarded records at each stage to verify filtering.",
+        "Helped organize and analyze records for temporal, geographic, and network-based crime patterns.",
+        "Presented dashboards and statistical findings to DA's Office leadership to inform prosecution and community policy discussions."
       ],
-      tags: ["[Tech]", "[Tech]", "[Tech]"],
+      techTabs: [
+        { label: "Languages", items: ["Python", "SQL"] },
+        { label: "Libraries & Methods", items: ["Pandas", "NumPy", "Exploratory data analysis", "Statistical visualization"] },
+        { label: "Tools & Data", items: ["Cloud-hosted relational databases", "Excel", "CSV", "JSON", "XML"] }
+      ],
       links: []
     },
     {
@@ -58,19 +75,21 @@ window.PORTFOLIO = {
       theme: "basta",
       planet: "Chroma-9",
       role: "Software Engineer Apprentice",
-      org: "BASTA x Google",
+      org: "Google x BASTA",
       blurb: "Software Engineering Apprenticeship",
-      dates: "[Dates]",
-      location: "[Location]",
-      placeholder: true,
-      experience: "[Placeholder] What the BASTA x Google apprenticeship covered.",
-      myRole: "[Placeholder] Projects you worked on and skills you built.",
+      location: "Remote",
+      experience: "A selective ten-week apprenticeship with experienced Google engineers, focused on algorithmic problem-solving, debugging, and communicating technical tradeoffs.",
+      myRole: "Solved data structures and algorithms problems, analyzed time and space complexity, debugged edge cases, and discussed correctness and alternatives with engineering mentors.",
       accomplishments: [
-        "[Placeholder] Accomplishment #1",
-        "[Placeholder] Accomplishment #2",
-        "[Placeholder] Accomplishment #3"
+        "Selected from thousands of applicants for a 10-week software engineering apprenticeship.",
+        "Refined algorithmic solutions by testing edge cases and weighing runtime and memory tradeoffs.",
+        "Practiced explaining and defending implementation choices through mentor feedback and collaborative discussion."
       ],
-      tags: ["[Tech]", "[Tech]", "[Tech]"],
+      techTabs: [
+        { label: "Data Structures", items: ["Hash tables", "Stacks", "Queues", "Algorithmic problem-solving"] },
+        { label: "Algorithms & Analysis", items: ["Complexity analysis", "Edge-case testing", "Solution optimization"] },
+        { label: "Engineering Practices", items: ["Debugging", "Technical communication", "Iterative feedback"] }
+      ],
       links: []
     },
     {
@@ -79,18 +98,20 @@ window.PORTFOLIO = {
       planet: "Verdana",
       role: "Data Engineer",
       org: "The Carter Center",
-      blurb: "Data engineering for humanitarian work",
-      dates: "[Dates]",
-      location: "[Location]",
-      placeholder: true,
-      experience: "[Placeholder] Overview of the work at The Carter Center.",
-      myRole: "[Placeholder] Your role and the data systems you worked on.",
+      blurb: "AI Research Lab",
+      location: "Atlanta, GA",
+      experience: "Supported election-related social media research by turning a large unstructured corpus into structured, annotated data for machine-learning analysis.",
+      myRole: "Built NLP preprocessing and metadata workflows, helped filter political content, prepared data for model training, and took part in annotation and disagreement validation.",
       accomplishments: [
-        "[Placeholder] Accomplishment #1",
-        "[Placeholder] Accomplishment #2",
-        "[Placeholder] Accomplishment #3"
+        "Processed 77,000+ social media posts into about 19,000 election-relevant records through filtering and preprocessing.",
+        "Assisted with human annotation across 12 political-stance labels, including disagreement and consistency review.",
+        "Built text and metadata transformations that kept source, time, and engagement data for downstream RoBERTa model development and evaluation."
       ],
-      tags: ["[Tech]", "[Tech]", "[Tech]"],
+      techTabs: [
+        { label: "Languages", items: ["Python"] },
+        { label: "ML & NLP", items: ["NLP", "RoBERTa", "Topic modeling", "Text preprocessing"] },
+        { label: "Data Methods", items: ["Metadata extraction", "Annotation workflows", "Data validation"] }
+      ],
       links: []
     }
   ],
@@ -100,40 +121,118 @@ window.PORTFOLIO = {
       id: "peer",
       theme: "peer",
       planet: "Synapse",
-      role: "Fullstack Engineer",
+      role: "Full-Stack Software Engineer",
       org: "Peer",
-      blurb: "Unified portfolio / markets tracker",
-      dates: "[Dates]",
-      location: "",
-      placeholder: true,
-      experience: "[Placeholder] What Peer is and who it's for.",
-      myRole: "[Placeholder] What you built across the stack.",
+      blurb: "Financial market intelligence platform",
+      experience: "A financial market intelligence platform with watchlists, interactive charts, historical quotes, AI summaries, price alerts, and subscriptions that make market data easier to explore.",
+      myRole: "Architected full-stack features in Next.js and Supabase: symbol-keyed quote caching, backend sync jobs, alerts, auth, and financial-data, AI, and billing integrations.",
       accomplishments: [
-        "[Placeholder] Feature #1",
-        "[Placeholder] Feature #2",
-        "[Placeholder] Result"
+        "Designed a shared, symbol-keyed quote cache estimated to cut upstream requests by about 90% in a modeled overlapping-watchlist scenario (estimate, not measured production impact).",
+        "Cut response time for cached AI summaries by about 94% (4.6s to 0.27s) in reported testing.",
+        "Built scheduled quote and history updates, a price-alert worker polling every 20 seconds, and Stripe webhook and reconciliation flows for subscriptions."
       ],
-      tags: ["[Tech]", "[Tech]", "[Tech]"],
+      techTabs: [
+        { label: "Languages", items: ["TypeScript", "JavaScript", "SQL", "HTML", "CSS"] },
+        { label: "Frameworks & Libraries", items: ["Next.js", "React", "Tailwind CSS", "Node.js"] },
+        { label: "Tools & Services", items: ["Supabase", "PostgreSQL", "Railway", "Vercel", "Stripe", "Yahoo Finance", "Finnhub", "Google Gemini"] }
+      ],
       links: [{ label: "View live project", href: "https://peer-topaz.vercel.app" }]
     },
     {
       id: "justice-ai",
       theme: "justice",
       planet: "Themis Prime",
-      role: "Software Developer",
+      role: "Full-Stack / AI Software Engineer",
       org: "Justice AI",
-      blurb: "Offline, citation-backed legal assistant",
-      dates: "[Dates]",
-      location: "",
-      placeholder: true,
-      experience: "[Placeholder] What Justice AI does and why it was built.",
-      myRole: "[Placeholder] Your part in building it.",
+      blurb: "Privacy-first legal research assistant",
+      experience: "A local-first desktop legal research assistant that analyzes sensitive documents without external AI APIs, using document-grounded retrieval and citations.",
+      myRole: "Worked on frontend and backend integration and the local RAG pipeline, connecting React, Vite, Tauri, Rust, document ingestion, hybrid search, and on-device Qwen3-8B inference.",
       accomplishments: [
-        "[Placeholder] Feature #1",
-        "[Placeholder] Feature #2",
-        "[Placeholder] Result"
+        "Built local retrieval combining BM25, embedding cosine similarity, Reciprocal Rank Fusion, and MMR reranking to select source passages.",
+        "Added document extraction and OCR for 16 file types, with file and page citations and citation assertion checks.",
+        "Validated the app with 267 automated tests and a 77-case evaluation harness."
       ],
-      tags: ["[Tech]", "[Tech]", "[Tech]"],
+      techTabs: [
+        { label: "Languages", items: ["Rust", "TypeScript", "JavaScript"] },
+        { label: "Frameworks & AI", items: ["Tauri 2", "React", "Vite", "Qwen3-8B", "RAG", "BM25", "BGE-small-en-v1.5"] },
+        { label: "Tools & Services", items: ["llama-cpp-2", "fastembed", "GGUF", "OCR", "Local vector storage", "Tailwind CSS"] }
+      ],
+      links: [{ label: "View on GitHub", href: "https://github.com/lastbaa/JusticeAI" }]
+    },
+    {
+      id: "skript",
+      theme: "skript",
+      planet: "Scaffold-7",
+      role: "Application Architect / Full-Stack Developer",
+      org: "Skript",
+      blurb: "Hybrid form-filling platform",
+      status: "Work in Progress",
+      experience: "Designing a hybrid local and cloud form system to standardize filling, saving, and securely managing documents that now need repetitive manual entry.",
+      myRole: "Leading design and prototyping: system architecture, field mapping and template workflows, role-based authorization, offline sync strategy, and staged test-driven milestones.",
+      accomplishmentsNote: "Design milestones, not shipped features.",
+      accomplishments: [
+        "Created a hybrid architecture separating local form interaction from cloud-hosted management and storage.",
+        "Defined administrator and member permissions, including limits on members downloading completed forms.",
+        "Developed a phased implementation plan with tests and validation checks for major form-processing features."
+      ],
+      techTabs: [
+        { label: "Architecture", items: ["Local/cloud hybrid", "Offline-first design", "Role-based access control"] },
+        { label: "Planned Application", items: ["Form-field mapping", "Template ingestion", "Synchronization workflows"] },
+        { label: "Planned Infrastructure", items: ["Relational storage", "Secure document storage", "Encrypted local state"] }
+      ],
+      links: []
+    }
+  ],
+
+  /* Achievement stars (telescope view). Separate from window.STARS below. */
+  achievements: [
+    {
+      id: "belmont-fisk-hackathon",
+      title: "Belmont-Fisk Social Justice Hackathon",
+      category: "Hackathon / Award",
+      role: "Team Lead",
+      award: "1st Place",
+      location: "Nashville, TN",
+      status: "complete",
+      star: "gold",
+      overview: "Led a team building a graph-theory approach to improving underserved Nashville transit routes, focused on community access and practical policy recommendations.",
+      myRole: "Coordinated the team's solution and presented its data-driven transportation recommendations to local policymakers and community representatives.",
+      accomplishments: [
+        "Earned first place among dozens of competing teams.",
+        "Applied graph theory to identify ways to improve neglected public transit routes.",
+        "Presented findings and proposed improvements to Nashville policymakers and community board members."
+      ],
+      techTabs: [
+        { label: "Concepts", items: ["Graph theory", "Transportation networks"] },
+        { label: "Approach", items: ["Route optimization", "Data-driven analysis"] },
+        { label: "Collaboration", items: ["Team leadership", "Technical presentation", "Policy communication"] }
+      ],
+      links: []
+    },
+    {
+      id: "systematic-literature-review",
+      title: "Systematic Literature Review",
+      category: "Research Involvement",
+      role: "Research Involvement",
+      status: "details-forthcoming",
+      star: "cyan",
+      overview: "Research involvement in a systematic literature review. The research focus, methodology, collaborators, and outcomes will be added once confirmed.",
+      myRole: "",
+      accomplishments: [],
+      techTabs: [],
+      links: []
+    },
+    {
+      id: "embodied-ai-research",
+      title: "Embodied AI Research",
+      category: "Research Involvement",
+      role: "Research Involvement",
+      status: "details-forthcoming",
+      star: "violet",
+      overview: "Research involvement in embodied artificial intelligence. Specific research objectives, methods, collaborators, and outcomes will be added once confirmed.",
+      myRole: "",
+      accomplishments: [],
+      techTabs: [],
       links: []
     }
   ],

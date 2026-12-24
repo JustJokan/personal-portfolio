@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Joseph Ukpong's Portfolio</title>
-  <meta name="description" content="Joseph Ukpong's software, cloud and data engineering portfolio. Launch the ship to explore." />
+  <meta name="description" content="Joseph Ukpong's software, cloud and data engineering portfolio. Launch the ship to explore experience, projects and achievements." />
   <meta name="theme-color" content="#04050d" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,6 +36,7 @@
           <div class="dest-tabs" id="destTabs" role="group" aria-label="Destinations">
             <button type="button" class="tab" data-dest="projects">Projects</button>
             <button type="button" class="tab" data-dest="experience">Experience</button>
+            <button type="button" class="tab" data-dest="achievements">Achievements</button>
           </div>
           <p class="sector" id="sectorLabel">SECTOR: ORIGIN</p>
         </div>
@@ -115,8 +116,23 @@
       </div>
       <article class="dossier" id="dossier"></article>
     </section>
+
+    <!-- PAGE 5 · ACHIEVEMENTS (telescope view) -->
+    <section id="scope" class="screen" aria-labelledby="scopeTitle" hidden>
+      <canvas id="scopeCanvas" aria-hidden="true"></canvas>
+      <div class="planet-ui scope-ui">
+        <button type="button" id="scopeBack" class="px-btn small back-btn" aria-label="Back to Mission Control">&#9664; Back to ship</button>
+      </div>
+      <div class="scope-map" id="scopeMap">
+        <p class="scope-kicker">Telescope array &middot; locked on</p>
+        <h2 class="map-title" id="scopeTitle">Achievements System</h2>
+        <p class="map-sub">Select a star to explore</p>
+        <ul class="ach-list" id="achList"></ul>
+      </div>
+    </section>
   </main>
 
+  <div id="scopeRig" aria-hidden="true" hidden><canvas class="rig-tube" id="rigTube"></canvas><canvas class="rig-base" id="rigBase"></canvas></div>
   <div id="flash" aria-hidden="true"></div>
   <div id="fader" aria-hidden="true"></div>
 
@@ -140,6 +156,11 @@
         <button class="px-btn small" value="yes">Yes</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="achDialog" class="px-dialog ach-dialog" role="dialog" aria-modal="true" aria-labelledby="achTitle">
+    <button type="button" class="ach-close" id="achClose" aria-label="Close achievement details">&times;</button>
+    <div class="ach-body" id="achBody"></div>
   </dialog>
 
   <noscript><p class="noscript">This portfolio needs JavaScript. <a href="classic/">View the classic site</a>.</p></noscript>

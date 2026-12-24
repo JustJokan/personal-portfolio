@@ -361,6 +361,66 @@
           ctx.fillStyle = 'rgba(4,2,13,.35)'; for (let y = cy - 14; y < cy + 26; y += 2) ctx.fillRect(cx - 30, y, 60, 1);
         }
       }
+    },
+    // Skript (work in progress): a blueprint world with a half-built wireframe tower and a crane.
+    skript: {
+      build(ctx, w, h, rng, st) {
+        sky(ctx, w, h, [[0, '#030a18'], [0.45, '#0a2142'], [0.75, '#123a6a'], [1, '#0b2a4a']]);
+        starsIn(ctx, w, h, rng, 110, 0.5, ['#ffffff', '#9fd3ff']);
+        // blueprint grid
+        ctx.fillStyle = 'rgba(159,211,255,.07)';
+        for (let x = 0; x < w; x += 12) ctx.fillRect(x, 0, 1, h);
+        for (let y = 0; y < h; y += 12) ctx.fillRect(0, y, w, 1);
+        const horizon = Math.round(h * 0.78);
+        ridge(ctx, w, h, horizon - 2, h * 0.06, 0.015, '#0d2848', 71, 3);
+        ctx.fillStyle = '#071a30'; ctx.fillRect(0, horizon, w, h - horizon);
+        ctx.strokeStyle = 'rgba(159,211,255,.25)';
+        const cxm = Math.round(w * st.fx);
+        for (let i = -14; i <= 14; i++) { ctx.beginPath(); ctx.moveTo(cxm + i * 10, horizon); ctx.lineTo(cxm + i * w * 0.1, h); ctx.stroke(); }
+        // tower: solid lower floors, wireframe upper floors
+        const tw = Math.round(Math.min(w * 0.22, 140)), tx = Math.round(cxm - tw / 2), floors = 9, fh = Math.max(8, Math.round((horizon - h * 0.22) / floors)), built = 4;
+        st.floors = [];
+        for (let f = 0; f < floors; f++) {
+          const y1 = horizon - (f + 1) * fh, y0 = y1 + fh;
+          if (f < built) {
+            ctx.fillStyle = f % 2 ? '#183c66' : '#14345a'; ctx.fillRect(tx, y1, tw, fh);
+            ctx.fillStyle = '#9fd3ff'; ctx.fillRect(tx, y1, tw, 1);
+            for (let x = tx + 4; x < tx + tw - 4; x += 6) { ctx.fillStyle = rng() < 0.55 ? '#ffcc66' : '#0b2a4a'; ctx.fillRect(x, y1 + 3, 3, Math.max(2, fh - 6)); }
+          } else {
+            ctx.fillStyle = 'rgba(159,211,255,.55)';
+            ctx.fillRect(tx, y1, tw, 1); ctx.fillRect(tx, y1, 1, fh); ctx.fillRect(tx + tw - 1, y1, 1, fh); ctx.fillRect(tx + (tw >> 1), y1, 1, fh);
+            for (let k = 0; k < fh; k++) { ctx.fillRect(tx + Math.round((k / fh) * (tw >> 1)), y0 - k, 1, 1); ctx.fillRect(tx + (tw >> 1) + Math.round((k / fh) * (tw >> 1)), y1 + k, 1, 1); }
+            st.floors.push([tx, y1, tw]);
+          }
+        }
+        st.top = horizon - floors * fh;
+        // crane
+        const mx = tx + tw + 14, mTop = st.top - 26;
+        ctx.fillStyle = '#ff9a3c';
+        for (let y = mTop; y < horizon; y++) { ctx.fillRect(mx, y, 1, 1); ctx.fillRect(mx + 4, y, 1, 1); if (y % 6 === 0) { for (let k = 0; k < 5; k++) ctx.fillRect(mx + k, y + (k % 2), 1, 1); } }
+        const jibL = Math.round(Math.min(w * 0.28, 180));
+        for (let x = mx - jibL; x < mx + 30; x++) { ctx.fillRect(x, mTop, 1, 1); ctx.fillRect(x, mTop + 4, 1, 1); if (x % 6 === 0) ctx.fillRect(x, mTop + 1, 1, 3); }
+        ctx.fillStyle = '#c2401b'; ctx.fillRect(mx + 18, mTop + 5, 10, 6);
+        st.crane = { x0: mx - jibL + 8, x1: mx - 8, y: mTop + 5, beacon: [mx + 2, mTop - 3] };
+        st.drones = Array.from({ length: 4 }, () => ({ x: rng() * w, y: h * (0.12 + rng() * 0.3), v: (rng() < 0.5 ? -1 : 1) * (14 + rng() * 20) }));
+      },
+      tick(ctx, w, h, t, dt, st, rm) {
+        const c = st.crane, p = rm ? 0.5 : 0.5 + 0.5 * Math.sin(t * 0.0004);
+        const hx = Math.round(c.x0 + (c.x1 - c.x0) * p), hl = rm ? 30 : 26 + Math.round(10 * Math.sin(t * 0.0007));
+        ctx.fillStyle = '#9fd3ff'; ctx.fillRect(hx, c.y, 1, hl);
+        ctx.fillStyle = '#ffcc66'; ctx.fillRect(hx - 4, c.y + hl, 9, 4); ctx.fillStyle = '#7a3d0a'; ctx.fillRect(hx - 4, c.y + hl + 3, 9, 1);
+        if (rm || Math.floor(t / 600) % 2 === 0) { ctx.fillStyle = '#ff4d4d'; ctx.fillRect(c.beacon[0], c.beacon[1], 2, 2); }
+        // a scan line "drawing" the next floor
+        if (st.floors.length) {
+          const f = st.floors[0], k = rm ? f[2] : Math.floor(((t / 25) % (f[2] + 40)));
+          ctx.fillStyle = 'rgba(255,204,102,.8)'; ctx.fillRect(f[0], f[1], Math.min(k, f[2]), 1);
+        }
+        for (const d of st.drones) {
+          if (!rm) { d.x += d.v * dt; if (d.x > w + 10) d.x = -10; if (d.x < -10) d.x = w + 10; }
+          ctx.fillStyle = '#9fd3ff'; ctx.fillRect(Math.round(d.x) - 1, Math.round(d.y), 3, 1);
+          if (rm || Math.floor(t / 400) % 2) { ctx.fillStyle = '#7dffb0'; ctx.fillRect(Math.round(d.x), Math.round(d.y) + 1, 1, 1); }
+        }
+      }
     }
   };
 

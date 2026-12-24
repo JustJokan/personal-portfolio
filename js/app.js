@@ -1,4 +1,5 @@
-/* Screen flow: Landing -> Mission Control -> hyperspace -> planet map -> planet. */
+/* Screen flow: Landing -> Mission Control -> hyperspace -> planet map -> planet,
+   or Mission Control -> telescope -> achievement star map -> achievement popup. */
 (function () {
   'use strict';
   const D = window.PORTFOLIO, STARS = window.STARS;
@@ -11,11 +12,12 @@
 
   const space = new window.PX.Space($('#space'));
   const scene = new window.PlanetScene($('#planetCanvas'));
-  const applyMotion = () => { space.reduced = REDUCED; scene.reduced = REDUCED; document.documentElement.classList.toggle('reduced', REDUCED); };
+  const scopeView = new window.PX.ScopeView($('#scopeCanvas'));
+  const applyMotion = () => { space.reduced = REDUCED; scene.reduced = REDUCED; scopeView.reduced = REDUCED; document.documentElement.classList.toggle('reduced', REDUCED); };
   applyMotion();
   (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))((e) => { REDUCED = e.matches; applyMotion(); });
 
-  const screens = { landing: $('#landing'), mc: $('#mc'), planet: $('#planet') };
+  const screens = { landing: $('#landing'), mc: $('#mc'), planet: $('#planet'), scope: $('#scope') };
   const fader = $('#fader'), flash = $('#flash'), consoleEl = $('#console');
   const state = { screen: 'landing', mcMode: 'star', dest: null, busy: false, starIdx: 0, starT: 0, paused: false };
   window.__portfolio = state; // handy for debugging / tests
@@ -86,11 +88,11 @@
       const li = document.createElement('li');
       li.style.setProperty('--i', i);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'planet-btn'; b.dataset.id = it.id;
-      b.setAttribute('aria-label', `Land on ${it.planet}: ${it.role}, ${it.org}`);
+      b.setAttribute('aria-label', `Land on ${it.planet}: ${it.role}, ${it.org}${it.status ? ` (${it.status})` : ''}`);
       const sprite = window.PX.makePlanetSprite(it.theme, 48); sprite.className = 'planet-sprite'; sprite.setAttribute('aria-hidden', 'true');
       b.appendChild(sprite);
       const lab = document.createElement('span'); lab.className = 'planet-label';
-      lab.innerHTML = `<strong>${esc(it.planet)}</strong><span>${esc(it.org)}</span><em>${esc(it.role)}</em>`;
+      lab.innerHTML = `<strong>${esc(it.planet)}</strong><span>${esc(it.org)}</span><em>${esc(it.role)}</em>${it.status ? `<b class="wip-chip">${esc(it.status)}</b>` : ''}`;
       b.appendChild(lab);
       b.addEventListener('click', () => openPlanet(dest, it));
       li.appendChild(b); ul.appendChild(li);
@@ -122,12 +124,21 @@
   document.querySelectorAll('#destTabs .tab').forEach((b) => b.addEventListener('click', () => {
     if (state.busy) return;
     pendingDest = b.dataset.dest; lastTab = b;
-    $('#travelDest').textContent = `Destination: ${pendingDest === 'projects' ? 'Projects' : 'Experience'} Sector`;
+    const DEST_COPY = {
+      projects: ['Confirm Interstellar Travel', 'Destination: Projects Sector'],
+      experience: ['Confirm Interstellar Travel', 'Destination: Experience Sector'],
+      achievements: ['Would you like to view the Achievements system?', 'The ship telescope will lock onto the Achievements stars.']
+    }[pendingDest];
+    $('#travelTitle').textContent = DEST_COPY[0];
+    $('#travelDest').textContent = DEST_COPY[1];
+    travelDlg.dataset.dest = pendingDest;
     travelDlg.returnValue = ''; travelDlg.showModal();
   }));
   travelDlg.addEventListener('close', () => {
-    if (travelDlg.returnValue === 'yes') travel(pendingDest);
-    else { ticker('JUMP ABORTED. HOLDING POSITION.'); focusEl(lastTab); }
+    const yes = travelDlg.returnValue === 'yes';
+    if (yes && pendingDest === 'achievements') observe();
+    else if (yes && (pendingDest === 'projects' || pendingDest === 'experience')) travel(pendingDest);
+    else { ticker(pendingDest === 'achievements' ? 'OBSERVATION CANCELLED. HOLDING POSITION.' : 'JUMP ABORTED. HOLDING POSITION.'); focusEl(lastTab); }
   });
 
   const travel = lock(async (dest) => {
@@ -178,20 +189,50 @@
   });
 
   // ---------- PAGE 4 ----------
+  // Tech stack / methods tabs (three per entry). Rendered from data; one delegated listener handles all of them.
+  let tabSeq = 0;
+  function techTabsHTML(tabs, heading) {
+    const id = 'tt' + (++tabSeq);
+    return `<h3 id="${id}-h">${esc(heading)}</h3>
+      <div class="tech" data-tabs="${id}">
+        <div class="tech-tabs" role="tablist" aria-labelledby="${id}-h">${tabs.map((t, i) => `<button type="button" class="tech-tab" role="tab" id="${id}-t${i}" aria-controls="${id}-p${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(t.label)}</button>`).join('')}</div>
+        ${tabs.map((t, i) => `<div class="tech-panel" role="tabpanel" id="${id}-p${i}" aria-labelledby="${id}-t${i}"${i === 0 ? '' : ' hidden'}><ul class="tags">${t.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+      </div>`;
+  }
+  function selectTab(btn, focus) {
+    const tabs = [...btn.parentNode.querySelectorAll('.tech-tab')], root = btn.closest('.tech');
+    tabs.forEach((t) => {
+      const on = t === btn; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      root.querySelector('#' + t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) btn.focus();
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.tech-tab'); if (b) selectTab(b); });
+  document.addEventListener('keydown', (e) => {
+    const b = e.target.closest && e.target.closest('.tech-tab'); if (!b) return;
+    const tabs = [...b.parentNode.querySelectorAll('.tech-tab')], i = tabs.indexOf(b);
+    const k = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (k === undefined) return;
+    e.preventDefault(); selectTab(tabs[(k + tabs.length) % tabs.length], true);
+  });
+  const safeHref = (h) => (/^(https?:|mailto:)/i.test(h) || /^[\w./-]+$/.test(h) ? h : '#');
+  const linksHTML = (links) => links && links.length ? `<div class="dossier-links">${links.map((l) => { const ext = /^https?:/i.test(l.href); return `<a class="px-btn small" href="${esc(safeHref(l.href))}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(l.label)}</a>`; }).join('')}</div>` : '';
+
   function renderDossier(dest, it) {
-    const kind = dest === 'projects' ? 'Project' : 'Experience';
-    const meta = [['Role', it.role], ['Organization', it.org], ['Dates', it.dates], ['Location', it.location]].filter((m) => m[1]);
+    const isProject = dest === 'projects', kind = isProject ? 'Project' : 'Experience';
+    // role and organization are already the heading lines, so the meta row only carries what is not shown above
+    const meta = (isProject ? [] : [['Location', it.location]]).filter((m) => m[1]);
     $('#dossier').innerHTML = `
       <p class="dossier-kicker">${kind} &middot; Planet ${esc(it.planet)}</p>
       <h2 id="dossierRole">${esc(it.role)}</h2>
-      <p class="dossier-org">${esc(it.org)}${it.blurb ? ` <span>&mdash; ${esc(it.blurb)}</span>` : ''}</p>
-      ${it.placeholder ? '<p class="placeholder-badge">Placeholder content &middot; edit js/data.js</p>' : ''}
-      <dl class="dossier-meta">${meta.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <p class="dossier-org">${esc(it.org)}${it.blurb ? ` <span>&middot; ${esc(it.blurb)}</span>` : ''}</p>
+      ${it.status ? `<p class="wip-badge">${esc(it.status)}</p>` : ''}
+      ${meta.length ? `<dl class="dossier-meta">${meta.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
       <h3>The ${kind.toLowerCase()}</h3><p>${esc(it.experience)}</p>
       <h3>My role</h3><p>${esc(it.myRole)}</p>
-      <h3>What was accomplished</h3><ul>${it.accomplishments.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
-      ${it.tags && it.tags.length ? `<div class="tags">${it.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
-      ${it.links && it.links.length ? `<div class="dossier-links">${it.links.map((l) => `<a class="px-btn small" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join('')}</div>` : ''}`;
+      <h3>What was accomplished</h3>${it.accomplishmentsNote ? `<p class="acc-note">${esc(it.accomplishmentsNote)}</p>` : ''}<ul>${it.accomplishments.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${it.techTabs && it.techTabs.length ? techTabsHTML(it.techTabs, 'Tech stack') : ''}
+      ${linksHTML(it.links)}`;
     $('#dossier').scrollTop = 0;
   }
   const openPlanet = lock(async (dest, it) => {
@@ -210,6 +251,115 @@
     await fade(async () => { showScreen('mc'); setMcMode('planets', dest); space.cam.cy = space.cam.cyT = 0.14; }, 500, 500);
     focusEl($('#planetList .planet-btn'));
   }));
+
+  // ---------- ACHIEVEMENTS (telescope) ----------
+  const rig = $('#scopeRig');
+  (() => {
+    const t = window.PX.makeTelescopeTube(), b = window.PX.makeTelescopeBase();
+    for (const [c, s] of [[$('#rigTube'), t], [$('#rigBase'), b]]) { c.width = s.width; c.height = s.height; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(s, 0, 0); }
+  })();
+  function buildAchList() {
+    const ul = $('#achList'); ul.innerHTML = '';
+    (D.achievements || []).forEach((it, i) => {
+      const li = document.createElement('li'); li.style.setProperty('--i', i);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ach-btn'; b.dataset.id = it.id;
+      b.setAttribute('aria-haspopup', 'dialog');
+      b.setAttribute('aria-label', `Open achievement: ${it.title}. ${it.category}${it.award ? ', ' + it.award : ''}${it.status === 'details-forthcoming' ? ', details forthcoming' : ''}`);
+      const sprite = window.PX.makeAchievementStar(it.star, 33); sprite.className = 'ach-sprite'; sprite.setAttribute('aria-hidden', 'true');
+      b.appendChild(sprite);
+      const lab = document.createElement('span'); lab.className = 'planet-label ach-label';
+      const sub = it.award ? it.award : it.status === 'details-forthcoming' ? 'Details forthcoming' : '';
+      lab.innerHTML = `<strong>${esc(it.title)}</strong><span>${esc(it.category)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}`;
+      b.appendChild(lab);
+      b.addEventListener('click', () => openAch(it, b));
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  buildAchList();
+
+  const observe = lock(async () => {
+    ticker('ALIGNING TELESCOPE...');
+    const map = $('#scopeMap');
+    map.classList.remove('reveal');
+    try {
+      if (REDUCED) {
+        await fade(async () => { showScreen('scope'); scopeView.focusPull(); }, 200, 200);
+      } else {
+        // 1) look out the window while the ship telescope rises and swivels into alignment
+        setDown(true); space.cam.cyT = 0.5;
+        rig.hidden = false; void rig.offsetWidth; rig.classList.add('up');
+        await sleep(900);
+        rig.classList.add('aim');
+        await sleep(800);
+        // 2) through the lens: circular mask opens over a defocused, magnified field
+        scopeView.focusPull();
+        screens.scope.classList.add('opening');
+        document.body.classList.add('scope-opening');
+        showScreen('scope');
+        void screens.scope.offsetWidth;
+        screens.scope.classList.add('open');
+        await sleep(1000);
+        // 3) stars resolve
+        map.classList.add('reveal');
+        await sleep(850);
+      }
+    } finally {
+      // always leave a clean cockpit behind, even if interrupted
+      screens.scope.classList.remove('opening', 'open');
+      document.body.classList.remove('scope-opening');
+      rig.classList.remove('up', 'aim'); rig.hidden = true;
+      setDown(false); space.cam.cy = space.cam.cyT = 0.14;
+      map.classList.add('reveal');
+    }
+    focusEl($('#achList .ach-btn'));
+  });
+
+  const achTab = () => $('#destTabs .tab[data-dest="achievements"]');
+  $('#scopeBack').addEventListener('click', lock(async () => {
+    if (achDlg.open) closeAch();
+    await fade(async () => { showScreen('mc'); setMcMode('star'); space.cam.cy = space.cam.cyT = 0.14; }, 450, 450);
+    ticker('TELESCOPE STOWED.');
+    focusEl(achTab());
+  }));
+
+  const achDlg = $('#achDialog'), achBody = $('#achBody');
+  let achReturn = null;
+  function renderAch(it) {
+    const pending = it.status === 'details-forthcoming';
+    const meta = [['Role', it.role], ['Award', it.award], ['Location', it.location], ['Status', pending ? 'Details forthcoming' : '']].filter((m) => m[1]);
+    const forthcoming = '<p class="forthcoming">Details forthcoming.</p>';
+    achBody.innerHTML = `
+      <p class="dossier-kicker">Achievement &middot; ${esc(it.category)}</p>
+      <h2 id="achTitle">${esc(it.title)}</h2>
+      ${pending ? '<p class="wip-badge soft">Details forthcoming</p>' : it.award ? `<p class="award-badge">${esc(it.award)}</p>` : ''}
+      <dl class="dossier-meta">${meta.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <h3>${pending ? 'Research overview' : 'The achievement'}</h3><p>${esc(it.overview)}</p>
+      <h3>${pending ? 'Involvement' : 'My role'}</h3>${it.myRole ? `<p>${esc(it.myRole)}</p>` : forthcoming}
+      <h3>Key outcomes</h3>${it.accomplishments && it.accomplishments.length ? `<ul>${it.accomplishments.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : forthcoming}
+      ${it.techTabs && it.techTabs.length ? techTabsHTML(it.techTabs, 'Methods & tools') : `<h3>Methods &amp; tools</h3>${forthcoming}`}
+      ${linksHTML(it.links)}`;
+    achBody.scrollTop = 0;
+  }
+  function openAch(it, btn) {
+    if (state.busy || achDlg.open) return;
+    achReturn = btn; renderAch(it); achDlg.dataset.id = it.id;
+    achDlg.showModal();
+    achBody.scrollTop = 0;
+    focusEl($('#achClose'));
+  }
+  function closeAch() { if (achDlg.open) achDlg.close(); }
+  $('#achClose').addEventListener('click', closeAch);
+  achDlg.addEventListener('click', (e) => { if (e.target === achDlg) closeAch(); }); // backdrop click
+  achDlg.addEventListener('close', () => { focusEl(achReturn && achReturn.isConnected ? achReturn : $('#achList .ach-btn')); });
+  achDlg.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); closeAch(); return; }
+    if (e.key !== 'Tab') return; // keep focus inside the popup
+    const f = [...achDlg.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])')].filter((el) => !el.closest('[hidden]') && !el.disabled && el.tabIndex !== -1);
+    if (!f.length) return;
+    const first = f[0], lastEl = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+    else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
+  });
 
   $('#launchBtn').addEventListener('click', launch);
 
@@ -266,7 +416,9 @@
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (state.screen !== 'planet') space.frame(dt, now);
+    if (state.screen === 'scope') scopeView.frame(dt, now);
+    if (state.screen === 'scope' && document.body.classList.contains('scope-opening')) space.frame(dt, now);
+    else if (state.screen !== 'planet' && state.screen !== 'scope') space.frame(dt, now);
     if (state.screen === 'planet') scene.frame(dt, now);
     if (state.screen === 'mc' && state.mcMode === 'star') {
       window.PX.drawStarPortrait(starCtx, STARS[state.starIdx], now, REDUCED);

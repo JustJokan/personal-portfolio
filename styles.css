@@ -232,6 +232,7 @@ body.mc-window #cockpitFrame, .console.down ~ #cockpitFrame { height: 100vh; }
 
 .dossier .wip-badge, .ach-body .wip-badge, .ach-body .award-badge { color: #1a0f05; }
 .ach-body .wip-badge.soft { color: var(--amber); }
+.ach-body .done-badge { color: #06210f; }
 .dossier .acc-note, .ach-body .acc-note { color: var(--amber); }
 .dossier .forthcoming, .ach-body .forthcoming { color: #9aa6c8; }
 
@@ -277,6 +278,10 @@ body.scope-opening #cockpitFrame { display: block; }
 .ach-label { align-items: center; }
 .ach-label strong { line-height: 1.6; }
 .ach-label em { color: var(--amber) !important; }
+.ach-label .ach-subtitle { font-weight: 400; font-size: 16px; color: #9fd8ec; line-height: 1.05; }
+.ach-body .ach-h-sub { display: block; margin-top: 6px; font-size: .72em; color: var(--cyan); }
+.done-badge { display: inline-block; margin: 2px 0 12px; line-height: 1.6; padding: 4px 8px; font-family: var(--px); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; color: #06210f; background: var(--green); box-shadow: 0 0 0 2px #0b3d1d, 3px 3px 0 2px rgba(0, 0, 0, .5); }
+.ach-body .ach-note { margin: 8px 0 0; font-size: 16px; font-style: italic; color: #9aa6c8; }
 
 /* achievement popup */
 .px-dialog.ach-dialog { text-align: left; padding: 0; width: min(720px, 94vw); max-width: min(720px, 94vw); max-height: min(90vh, 820px); overflow: hidden; }

@@ -18,9 +18,11 @@
  *  Dates are intentionally not shown anywhere.
  *
  *  Achievements (stars in the telescope view) use:
- *    id, title, category, role, award, location, status ("complete" | "details-forthcoming"),
- *    star ("gold" | "cyan" | "violet" sprite style), overview, myRole,
- *    accomplishments[], techTabs[] (empty = shown as "Details forthcoming"), links[]
+ *    id, title, subtitle (optional second line), category, role, award, location,
+ *    status ("complete" | "ongoing" | "research-complete"), statusLabel (short badge text),
+ *    statusDetail (optional Status row), star ("gold" | "cyan" | "violet" sprite style),
+ *    overview, myRole, accomplishments[], note (optional small note), techTabs[], links[]
+ *  Empty optional fields are simply left out of the popup.
  *  Add a new achievement by adding an object; the map and popup render it.
  * ============================================================
  */
@@ -194,6 +196,7 @@ window.PORTFOLIO = {
       award: "1st Place",
       location: "Nashville, TN",
       status: "complete",
+      statusLabel: "Completed",
       star: "gold",
       overview: "Led a team building a graph-theory approach to improving underserved Nashville transit routes, focused on community access and practical policy recommendations.",
       myRole: "Coordinated the team's solution and presented its data-driven transportation recommendations to local policymakers and community representatives.",
@@ -212,28 +215,50 @@ window.PORTFOLIO = {
     {
       id: "systematic-literature-review",
       title: "Systematic Literature Review",
-      category: "Research Involvement",
-      role: "Research Involvement",
-      status: "details-forthcoming",
+      subtitle: "Conversational AI for Learning",
+      category: "Research Involvement / Human-Computer Interaction",
+      role: "Undergraduate Research Assistant",
+      status: "ongoing",
+      statusLabel: "Ongoing research",
+      statusDetail: "Screening complete. Full-text review and AI-assisted replication are future work.",
       star: "cyan",
-      overview: "Research involvement in a systematic literature review. The research focus, methodology, collaborators, and outcomes will be added once confirmed.",
-      myRole: "",
-      accomplishments: [],
-      techTabs: [],
+      overview: "A systematic review of how conversational AI supports learning, especially for multilingual users across sociocultural and educational contexts. The team searched the ACM Digital Library and applied explicit inclusion and exclusion criteria to find empirical studies.",
+      myRole: "Refined the abstract-screening codebook, screened abstracts against the inclusion criteria, helped resolve screening disagreements, and authored the report's Code Book Disagreements section.",
+      accomplishments: [
+        "Part of a team screening effort that narrowed 634 title-query results to 218 abstracts retained for full-text review.",
+        "Helped refine and apply four screening codes (USES_AI, IS_CONVO, FOR_EDU, WITH_PPL) while resolving ambiguous abstracts.",
+        "Authored the Code Book Disagreements discussion on how ambiguity and incomplete abstracts affected reliability, and how the team tightened its criteria."
+      ],
+      note: "Listed coauthor of the semester report with Taylor Jackson and Claire Schwartz. Not a peer-reviewed publication.",
+      techTabs: [
+        { label: "Research Methods", items: ["Systematic literature review", "Abstract screening", "Inclusion and exclusion criteria"] },
+        { label: "Analysis & Reliability", items: ["Codebook refinement", "Inter-rater disagreement resolution", "Qualitative review"] },
+        { label: "Research Domain", items: ["Conversational AI", "Human-computer interaction", "Educational AI", "Multilingual learning"] }
+      ],
       links: []
     },
     {
       id: "embodied-ai-research",
       title: "Embodied AI Research",
-      category: "Research Involvement",
-      role: "Research Involvement",
-      status: "details-forthcoming",
+      subtitle: "Emergence: Active Querying",
+      category: "Research Involvement / Embodied AI",
+      role: "Undergraduate Researcher / Software Engineer",
+      status: "research-complete",
+      statusLabel: "Research complete",
       star: "violet",
-      overview: "Research involvement in embodied artificial intelligence. Specific research objectives, methods, collaborators, and outcomes will be added once confirmed.",
-      myRole: "",
-      accomplishments: [],
-      techTabs: [],
-      links: []
+      overview: "Studied how LLM-powered embodied agents navigate when access to environmental information is asymmetric. AI2-THOR simulations compare a fully informed leader, a perception-limited follower, and collaborative navigation with active queries.",
+      myRole: "Developed agent policies and prompts, configured AI2-THOR simulations, generated navigation task sets, ran a configurable experiment harness, wrote task reproduction scripts, helped develop the methodology, analyzed results, and helped write the research paper.",
+      accomplishments: [
+        "Developed agent policies, prompt strategies, and simulation configurations for reproducible navigation and collaboration experiments.",
+        "Generated repeatable navigation tasks and ran a configurable harness across conditions for systematic comparison of agent performance.",
+        "Analyzed results and coauthored the write-up. The research repo reports 35% leader, 9% follower, and 17% collaborative success over 100 tasks per condition."
+      ],
+      techTabs: [
+        { label: "Languages & Coding", items: ["Python", "Agent policy development", "Task-generation scripts"] },
+        { label: "AI & Simulation", items: ["AI2-THOR", "Google Gemini", "LLM prompt engineering", "Embodied agents"] },
+        { label: "Experimentation", items: ["Configurable experiment harness", "Reproducibility", "Simulation evaluation", "Results analysis"] }
+      ],
+      links: [{ label: "GitHub repo", href: "https://github.com/shaunbaek/emergence-active-querying" }]
     }
   ],
 

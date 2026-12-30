@@ -264,12 +264,12 @@
       const li = document.createElement('li'); li.style.setProperty('--i', i);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ach-btn'; b.dataset.id = it.id;
       b.setAttribute('aria-haspopup', 'dialog');
-      b.setAttribute('aria-label', `Open achievement: ${it.title}. ${it.category}${it.award ? ', ' + it.award : ''}${it.status === 'details-forthcoming' ? ', details forthcoming' : ''}`);
+      const sub = it.award || (it.status !== 'complete' ? it.statusLabel : '') || '';
+      b.setAttribute('aria-label', `Open achievement: ${it.title}${it.subtitle ? ': ' + it.subtitle : ''}. ${it.category}${sub ? ', ' + sub : ''}`);
       const sprite = window.PX.makeAchievementStar(it.star, 33); sprite.className = 'ach-sprite'; sprite.setAttribute('aria-hidden', 'true');
       b.appendChild(sprite);
       const lab = document.createElement('span'); lab.className = 'planet-label ach-label';
-      const sub = it.award ? it.award : it.status === 'details-forthcoming' ? 'Details forthcoming' : '';
-      lab.innerHTML = `<strong>${esc(it.title)}</strong><span>${esc(it.category)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}`;
+      lab.innerHTML = `<strong>${esc(it.title)}</strong>${it.subtitle ? `<b class="ach-subtitle">${esc(it.subtitle)}</b>` : ''}<span>${esc(it.category)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}`;
       b.appendChild(lab);
       b.addEventListener('click', () => openAch(it, b));
       li.appendChild(b); ul.appendChild(li);
@@ -325,18 +325,21 @@
   const achDlg = $('#achDialog'), achBody = $('#achBody');
   let achReturn = null;
   function renderAch(it) {
-    const pending = it.status === 'details-forthcoming';
-    const meta = [['Role', it.role], ['Award', it.award], ['Location', it.location], ['Status', pending ? 'Details forthcoming' : '']].filter((m) => m[1]);
-    const forthcoming = '<p class="forthcoming">Details forthcoming.</p>';
+    const research = /research/i.test(it.category || '');
+    const meta = [['Role', it.role], ['Award', it.award], ['Location', it.location], ['Status', it.statusDetail]].filter((m) => m[1]);
+    const badge = it.award ? `<p class="award-badge">${esc(it.award)}</p>`
+      : it.status === 'ongoing' ? `<p class="wip-badge soft">${esc(it.statusLabel || 'Ongoing')}</p>`
+      : it.statusLabel ? `<p class="done-badge">${esc(it.statusLabel)}</p>` : '';
     achBody.innerHTML = `
       <p class="dossier-kicker">Achievement &middot; ${esc(it.category)}</p>
-      <h2 id="achTitle">${esc(it.title)}</h2>
-      ${pending ? '<p class="wip-badge soft">Details forthcoming</p>' : it.award ? `<p class="award-badge">${esc(it.award)}</p>` : ''}
+      <h2 id="achTitle">${esc(it.title)}${it.subtitle ? `<span class="ach-h-sub">${esc(it.subtitle)}</span>` : ''}</h2>
+      ${badge}
       <dl class="dossier-meta">${meta.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-      <h3>${pending ? 'Research overview' : 'The achievement'}</h3><p>${esc(it.overview)}</p>
-      <h3>${pending ? 'Involvement' : 'My role'}</h3>${it.myRole ? `<p>${esc(it.myRole)}</p>` : forthcoming}
-      <h3>Key outcomes</h3>${it.accomplishments && it.accomplishments.length ? `<ul>${it.accomplishments.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : forthcoming}
-      ${it.techTabs && it.techTabs.length ? techTabsHTML(it.techTabs, 'Methods & tools') : `<h3>Methods &amp; tools</h3>${forthcoming}`}
+      ${it.overview ? `<h3>${research ? 'Research overview' : 'The achievement'}</h3><p>${esc(it.overview)}</p>` : ''}
+      ${it.myRole ? `<h3>My role</h3><p>${esc(it.myRole)}</p>` : ''}
+      ${it.accomplishments && it.accomplishments.length ? `<h3>Key outcomes</h3><ul>${it.accomplishments.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${it.note ? `<p class="ach-note">${esc(it.note)}</p>` : ''}
+      ${it.techTabs && it.techTabs.length ? techTabsHTML(it.techTabs, 'Methods & tools') : ''}
       ${linksHTML(it.links)}`;
     achBody.scrollTop = 0;
   }
